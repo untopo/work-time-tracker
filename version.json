@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.8.6",
-  "releaseUrl": "https://github.com/untopo/work-time-tracker/releases/tag/v1.8.6",
+  "latestVersion": "1.8.7",
+  "releaseUrl": "https://github.com/untopo/work-time-tracker/releases/tag/v1.8.7",
   "downloadsUrl": "https://github.com/untopo/work-time-tracker/releases",
-  "notes": "Accessibility improvements for screen readers and keyboard users."
+  "notes": "A calmer look for Analytics and Work, and notices that no longer cover the page."
 }

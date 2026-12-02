@@ -5,6 +5,11 @@ All notable changes to this project are documented here.
 For downloadable installers/APKs and release metadata, use:
 - https://github.com/untopo/work-time-tracker/releases
 
+## v1.8.7 - 2026-12-02
+
+### Highlights
+- A calmer look: Analytics and Work cards share one clean style, buttons lose the glow, and the backup and recovery notices no longer cover the page.
+
 ## v1.8.6 - 2026-12-01
 
 ### Highlights
