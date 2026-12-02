@@ -3,6 +3,13 @@
 // Regenerate with: npm run changelog
 window.WTT_CHANGELOG = [
     {
+        version: "1.8.6",
+        date: "2026-12-01",
+        changes: [
+        "Better support for screen readers and keyboard users: date fields, the delete-rate button, the daily goal bar and the floating call controls now have proper names"
+        ]
+    },
+    {
         version: "1.8.5",
         date: "2026-11-23",
         changes: [

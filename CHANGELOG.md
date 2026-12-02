@@ -5,6 +5,11 @@ All notable changes to this project are documented here.
 For downloadable installers/APKs and release metadata, use:
 - https://github.com/untopo/work-time-tracker/releases
 
+## v1.8.6 - 2026-12-01
+
+### Highlights
+- Better support for screen readers and keyboard users: date fields, the delete-rate button, the daily goal bar and the floating call controls now have proper names.
+
 ## v1.8.5 - 2026-11-23
 
 ### Highlights

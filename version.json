@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.8.5",
-  "releaseUrl": "https://github.com/untopo/work-time-tracker/releases/tag/v1.8.5",
+  "latestVersion": "1.8.6",
+  "releaseUrl": "https://github.com/untopo/work-time-tracker/releases/tag/v1.8.6",
   "downloadsUrl": "https://github.com/untopo/work-time-tracker/releases",
-  "notes": "Next Pay Date now shows the expected payment."
+  "notes": "Accessibility improvements for screen readers and keyboard users."
 }

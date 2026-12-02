@@ -8,7 +8,7 @@
     // ============================================
     // VERSION & CHANGELOG
     // ============================================
-    const APP_VERSION = '1.8.5';
+    const APP_VERSION = '1.8.6';
     // The release history now lives in CHANGELOG.md (single source of truth).
     // assets/js/changelog-data.js is generated from it with: npm run changelog
     const CHANGELOG = Array.isArray(window.WTT_CHANGELOG) ? window.WTT_CHANGELOG : [];
@@ -8948,6 +8948,7 @@ function saveCalls() {
         goalAmountDisplay.textContent = goalSummary[0] || '$0.00 / $0.00';
         goalMinutesDisplay.textContent = goalSummary[1] || '0 / 0 Min';
         goalProgressBar.style.width = `${progress}%`;
+        goalProgressBar.setAttribute('aria-valuenow', String(Math.round(progress)));
         goalProgressText.textContent = `${progress.toFixed(0)}%`;
         if (focusWorkstripGoalBar) focusWorkstripGoalBar.style.width = `${progress}%`;
         if (focusWorkstripGoalProgress) focusWorkstripGoalProgress.textContent = `${progress.toFixed(0)}%`;
@@ -8959,6 +8960,7 @@ function saveCalls() {
     } else {
         goalEstimateDisplay.textContent = 'No goal set';
         goalProgressBar.style.width = '0%';
+        goalProgressBar.setAttribute('aria-valuenow', '0');
         goalProgressText.textContent = '0%';
         goalAmountDisplay.textContent = '$0.00 / $0.00';
         goalMinutesDisplay.textContent = '0 / 0 Min';
@@ -10461,7 +10463,7 @@ function saveCalls() {
                     <button class="edit-rate-btn" data-index="${index}">
                         <i class="fas fa-edit"></i> Edit
                     </button>
-                    <button class="delete-rate-btn text-red-500 hover:text-red-700" data-index="${index}">
+                    <button class="delete-rate-btn text-red-500 hover:text-red-700" data-index="${index}" aria-label="Delete rate" title="Delete rate">
                         <i class="fas fa-trash"></i>
                     </button>
                 </div>

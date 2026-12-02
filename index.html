@@ -115,6 +115,7 @@
                 <img src="assets/img/brand-logo-192.png" alt="Work Time Tracker logo" class="app-sidebar-logo-image">
             </div>
             <div class="app-sidebar-brand-copy">
+                <h1 class="sr-only">Work Time Tracker</h1>
                 <div class="app-sidebar-title">Work Time Tracker</div>
                 <div class="app-sidebar-subtitle">Local-first call tracking for interpreters.</div>
             </div>
@@ -410,7 +411,7 @@
                 <div class="flex h-2 mb-4 overflow-hidden bg-green-200 rounded dark:bg-green-900 ml-8">
                     <div id="goal-progress-bar"
                         class="flex flex-col justify-center overflow-hidden bg-green-500"
-                        role="progressbar" style="width: 0%"></div>
+                        role="progressbar" aria-label="Daily goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%"></div>
                 </div>
             </div>
         </div>
@@ -545,7 +546,7 @@
             >
                 <i class="fas fa-chevron-left"></i>
             </button>
-            <input type="date" id="stats-date-picker"
+            <input type="date" id="stats-date-picker" aria-label="Select date"
                    class="analytics-date-input px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200"
             />
             <button id="stats-next-day-btn" type="button" title="Next day"
@@ -1266,7 +1267,7 @@
                         <button id="call-log-prev-period-btn" type="button" class="call-log-date-nav-btn" aria-label="Previous period">
                             <i class="fas fa-chevron-left"></i>
                         </button>
-                        <input id="call-log-date-picker" type="date" class="call-log-date-picker" />
+                        <input id="call-log-date-picker" type="date" aria-label="Filter by date" class="call-log-date-picker" />
                         <button id="call-log-next-period-btn" type="button" class="call-log-date-nav-btn" aria-label="Next period">
                             <i class="fas fa-chevron-right"></i>
                         </button>
@@ -1406,8 +1407,8 @@
             class="floating-dock-mini bg-blue-500 text-white w-12 h-12 rounded-full hover:bg-blue-600 transition shadow-lg" style="display:none;">
         <i id="floating-dock-mini-icon" class="fas fa-play"></i>
     </button>
-    <div id="floating-call-dock" class="floating-dock-panel bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl p-3">
-        <div id="floating-dock-drag-handle" class="floating-dock-drag-handle" aria-label="Drag floating controls" title="Drag floating controls">
+    <div id="floating-call-dock" role="region" aria-label="Call controls" class="floating-dock-panel bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl p-3">
+        <div id="floating-dock-drag-handle" class="floating-dock-drag-handle" aria-hidden="true" title="Drag floating controls">
             <span class="floating-dock-drag-pill"></span>
         </div>
         <div id="floating-active-card" class="mb-2 p-2 rounded-lg bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-900" style="display:none;">
