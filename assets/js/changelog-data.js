@@ -3,6 +3,13 @@
 // Regenerate with: npm run changelog
 window.WTT_CHANGELOG = [
     {
+        version: "1.8.7",
+        date: "2026-12-02",
+        changes: [
+        "A calmer look: Analytics and Work cards share one clean style, buttons lose the glow, and the backup and recovery notices no longer cover the page"
+        ]
+    },
+    {
         version: "1.8.6",
         date: "2026-12-01",
         changes: [

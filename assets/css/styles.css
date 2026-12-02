@@ -12252,3 +12252,47 @@ html body.ui-refresh-v1 #view-progress .ach-hub #daily-quests-section { box-shad
 #data-recovery-banner #data-recovery-later-btn:hover { background-color: #fcd34d; }
 html.dark #data-recovery-banner #data-recovery-later-btn { background-color: #78350f; color: #fef3c7; }
 html.dark #data-recovery-banner #data-recovery-later-btn:hover { background-color: #92400e; }
+
+/* v1.8.7 calmer surfaces: one neutral card style, the accent only on the key number,
+   no coloured stripes or glow. Keeps the existing layout and colours of text states. */
+.analytics-kpi-card, .analytics-payment-card {
+    background: #ffffff !important; background-image: none !important;
+    border: 1px solid #e5e7eb !important; box-shadow: none !important;
+}
+html.dark .analytics-kpi-card, html.dark .analytics-payment-card {
+    background: rgba(255, 255, 255, 0.04) !important; border-color: rgba(255, 255, 255, 0.09) !important;
+}
+.analytics-kpi-card::before, .analytics-kpi-card::after,
+.analytics-payment-card::before, .analytics-payment-card::after { display: none !important; }
+.analytics-kpi-card > h3, .analytics-payment-card > h3 {
+    color: #64748b !important; font-size: 0.8125rem !important; font-weight: 600 !important; letter-spacing: 0.02em;
+}
+.analytics-kpi-card > h3 i, .analytics-payment-card > h3 i { color: #94a3b8 !important; }
+.analytics-kpi-card p, .analytics-payment-card p, .analytics-payment-card span { color: #0f172a !important; }
+.analytics-kpi-card p.text-xs { color: #64748b !important; }
+.analytics-kpi-card-earnings #today-earnings { color: #2563eb !important; }
+html.dark .analytics-kpi-card > h3, html.dark .analytics-payment-card > h3 { color: #94a3b8 !important; }
+html.dark .analytics-kpi-card > h3 i, html.dark .analytics-payment-card > h3 i { color: #64748b !important; }
+html.dark .analytics-kpi-card p, html.dark .analytics-payment-card p, html.dark .analytics-payment-card span { color: #e5e7eb !important; }
+html.dark .analytics-kpi-card p.text-xs { color: #94a3b8 !important; }
+html.dark .analytics-kpi-card-earnings #today-earnings { color: #60a5fa !important; }
+
+/* Work screen: no coloured top stripe, one neutral icon chip, flat buttons. */
+.work-primary-card, .work-support-card { background-image: none !important; box-shadow: none !important; border-top: 1px solid #e5e7eb !important; }
+html.dark .work-primary-card, html.dark .work-support-card { border-top-color: rgba(255, 255, 255, 0.09) !important; }
+.work-primary-card::before, .work-support-card::before { display: none !important; }
+#primary-work-grid .panel-icon-shell { background: #f1f5f9 !important; }
+html.dark #primary-work-grid .panel-icon-shell { background: rgba(255, 255, 255, 0.06) !important; }
+html body #primary-work-grid .panel-icon-shell i { color: #475569 !important; }
+html.dark body #primary-work-grid .panel-icon-shell i, html.dark #primary-work-grid .panel-icon-shell i { color: #94a3b8 !important; }
+html body #primary-work-grid button { box-shadow: none !important; border-radius: 0.75rem !important; filter: none !important; }
+html body #primary-work-grid #start-call-btn { background-image: none !important; background-color: #059669 !important; }
+html.dark body #primary-work-grid #start-call-btn { background-color: #10b981 !important; }
+
+/* Notices at the top (backup reminder, data recovery) sit in the page flow instead of floating over the content. */
+#backup-reminder-banner, #data-recovery-banner {
+    position: static !important; transform: none !important; width: auto !important; max-width: 52rem;
+    margin: 0.75rem auto 0 !important; padding: 0 0.75rem !important;
+}
+#backup-reminder-banner > div, #data-recovery-banner > div { padding: 0.75rem 1rem !important; border-radius: 0.875rem !important; box-shadow: none !important; }
+#backup-reminder-banner .mt-4, #data-recovery-banner .mt-4 { margin-top: 0.5rem !important; }
