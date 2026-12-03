@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 For downloadable installers/APKs and release metadata, use:
 - https://github.com/untopo/work-time-tracker/releases
 
+## v1.8.8 - 2026-12-02
+
+### Highlights
+- Editing a call now works as expected: change the duration and the end time moves with it (and the other way around), and the rate of a saved call is only changed when you pick one.
+- Changing the rate during a live call now applies to the whole call, and the name and the amount always match.
+
 ## v1.8.7 - 2026-12-02
 
 ### Highlights
