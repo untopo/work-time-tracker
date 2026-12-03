@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.8.7",
-  "releaseUrl": "https://github.com/untopo/work-time-tracker/releases/tag/v1.8.7",
+  "latestVersion": "1.8.8",
+  "releaseUrl": "https://github.com/untopo/work-time-tracker/releases/tag/v1.8.8",
   "downloadsUrl": "https://github.com/untopo/work-time-tracker/releases",
-  "notes": "A calmer look for Analytics and Work, and notices that no longer cover the page."
+  "notes": "Fixes for editing calls and for changing the rate during a live call."
 }

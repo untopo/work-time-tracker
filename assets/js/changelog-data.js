@@ -3,6 +3,14 @@
 // Regenerate with: npm run changelog
 window.WTT_CHANGELOG = [
     {
+        version: "1.8.8",
+        date: "2026-12-02",
+        changes: [
+        "Editing a call now works as expected: change the duration and the end time moves with it (and the other way around), and the rate of a saved call is only changed when you pick one",
+        "Changing the rate during a live call now applies to the whole call, and the name and the amount always match"
+        ]
+    },
+    {
         version: "1.8.7",
         date: "2026-12-02",
         changes: [

@@ -8,7 +8,7 @@
     // ============================================
     // VERSION & CHANGELOG
     // ============================================
-    const APP_VERSION = '1.8.7';
+    const APP_VERSION = '1.8.8';
     // The release history now lives in CHANGELOG.md (single source of truth).
     // assets/js/changelog-data.js is generated from it with: npm run changelog
     const CHANGELOG = Array.isArray(window.WTT_CHANGELOG) ? window.WTT_CHANGELOG : [];
@@ -4073,7 +4073,10 @@ const scheduleModalLayoutRefresh = createRafScheduler(() => {
     let sessionTrackerTimerId = null;
     let liveCallStart = null;
     let currentCallRate = null;
+    let currentCallRateName = null;
     let isEditingCall = false;
+    let callFormLastEdited = null;
+    let callFormRateTouched = false;
     let editingCallId = null;
     let isEditingCycle = false;
     let editingCycleIndex = null;
@@ -6844,7 +6847,7 @@ function buildCurrentActiveCallSession(now = Date.now()) {
   return normalizeActiveCallSession({
     start: liveCallStart,
     rate: currentCallRate,
-    rateName: rateSelect?.value || null,
+    rateName: currentCallRateName || rateSelect?.value || null,
     lastPing: now
   });
 }
@@ -6854,6 +6857,7 @@ function setLiveCallRuntimeState(session) {
   if (!normalized) return null;
   liveCallStart = normalized.start;
   currentCallRate = normalized.rate > 0 ? normalized.rate : null;
+  currentCallRateName = normalized.rateName;
   return normalized;
 }
 
@@ -6864,6 +6868,7 @@ function clearLiveCallRuntimeState() {
   }
   liveCallStart = null;
   currentCallRate = null;
+  currentCallRateName = null;
 }
 
 function saveActiveCallState(force = false) {
@@ -7134,6 +7139,27 @@ function restoreLiveCallUi() {
   animateFloatingPrimaryTransition();
   queueWorkstripSync();
   void syncAndroidWidgetActiveSession();
+}
+
+// Changing the rate while a call is running re-prices the whole call at the new rate, and the
+// name and the amount always change together.
+function changeLiveCallRate(rateName) {
+  if (!liveCallStart) return false;
+  const nextRate = rates.find((rate) => rate.name === rateName);
+  const amount = Number(nextRate?.amount) || 0;
+  if (!nextRate || amount <= 0) return false;
+  if (currentCallRateName === nextRate.name && currentCallRate === amount) return false;
+  currentCallRate = amount;
+  currentCallRateName = nextRate.name;
+  const elapsedMs = Math.max(0, Date.now() - liveCallStart);
+  liveCallEarningsDisplay.textContent = formatEarnings(calculateEarnings(elapsedMs, amount));
+  saveActiveCallState(true);
+  updateFloatingActiveCard(featureFlags, true);
+  scheduleDesktopOverlayRefresh();
+  queueWorkstripSync();
+  void syncAndroidWidgetActiveSession();
+  showToast(`Live call now uses ${nextRate.name} ($${amount.toFixed(2)}/min).`);
+  return true;
 }
 
 function beginLiveCallWithRate(rateName, rateAmount) {
@@ -10839,37 +10865,39 @@ function saveCalls() {
     return;
   }
 
-  if (start && end && end <= start) {
-    end = new Date(end.getTime() + (24 * 60 * 60 * 1000));
-  }
-
-  let finalStart = start;
-  let finalEnd = end;
-
-  // Completar lo que falte usando minutes
-  if (durationMsFromMinutes) {
-    if (finalStart && !finalEnd) {
-      finalEnd = new Date(finalStart.getTime() + durationMsFromMinutes);
-    } else if (!finalStart && finalEnd) {
-      finalStart = new Date(finalEnd.getTime() - durationMsFromMinutes);
-    } else if (!finalStart && !finalEnd) {
-      const baseDate = callDate || new Date();
-      finalStart = callDate
-        ? new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), 12, 0, 0, 0)
-        : new Date();
-      finalEnd = new Date(finalStart.getTime() + durationMsFromMinutes);
-    }
-  }
-
-  // If we still do not have both start and end, input is invalid.
-  if (!finalStart || !finalEnd || finalEnd <= finalStart) {
+  const resolvedTimes = resolveCallTimes({
+    day: callDate,
+    start,
+    end,
+    durationMs: durationMsFromMinutes,
+    lastEdited: callFormLastEdited
+  });
+  if (!resolvedTimes) {
     showAlertModal('Invalid Call Data', 'Please enter valid values (End must be after Start).');
     return;
   }
+  const finalStart = resolvedTimes.start;
+  const finalEnd = resolvedTimes.end;
 
-  const selectedRateName = callRateSelect.value;
+  const originalCall = isEditingCall ? calls.find(c => c.id === editingCallId) : null;
+  if (isEditingCall && !originalCall) {
+    closeCallModal();
+    showAlertModal('Call Not Found', 'This call was changed or deleted somewhere else. Open it again from the log.');
+    return;
+  }
+  let selectedRateName = callRateSelect.value;
+  if (selectedRateName === CALL_ORIGINAL_RATE_VALUE) selectedRateName = String(originalCall?.rateName || '');
   const selectedRate = rates.find(r => r.name === selectedRateName);
-  const ratePerMin = selectedRate ? selectedRate.amount : 0;
+  const ratePerMin = resolveEditedCallRate({
+    original: originalCall,
+    selectedRateName,
+    selectedRate,
+    touched: callFormRateTouched
+  });
+  if (!(ratePerMin > 0)) {
+    showAlertModal('Select Rate', 'Please select a rate for this call.');
+    return;
+  }
   const manualNotes = String(callNotesInput?.value || '').trim();
 
   const durationMs = finalEnd - finalStart;
@@ -10923,6 +10951,27 @@ function saveCalls() {
   }
 }
 
+    const CALL_ORIGINAL_RATE_VALUE = '__saved_rate__';
+
+    function removeTemporaryCallRateOptions() {
+        Array.from(callRateSelect.querySelectorAll('option[data-temporary="true"]')).forEach((option) => option.remove());
+    }
+
+    // A short note under the rate field: an edited call keeps the amount it was saved with
+    // until a rate is picked on purpose.
+    function updateCallRateHint(callToEdit = null) {
+        const hint = document.getElementById('call-rate-hint');
+        if (!hint) return;
+        const savedAmount = Number(callToEdit?.rate) || 0;
+        if (!callToEdit || savedAmount <= 0 || callFormRateTouched) {
+            hint.textContent = '';
+            hint.classList.add('hidden');
+            return;
+        }
+        hint.textContent = `This call keeps its saved rate ($${savedAmount.toFixed(2)}/min). Pick a rate to change it.`;
+        hint.classList.remove('hidden');
+    }
+
     function editCall(callId) {
   calls = readCallsFromStorage();
   const callToEdit = calls.find(call => call.id === callId);
@@ -10936,20 +10985,32 @@ function saveCalls() {
   callStartTimeInput.value = formatLocalTimeForInput(callToEdit.startTime);
   callEndTimeInput.value = formatLocalTimeForInput(callToEdit.endTime);
   const durationMs = new Date(callToEdit.endTime) - new Date(callToEdit.startTime);
-  const totalSeconds = Math.max(0, Math.round(durationMs / 1000));
-  const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
-  const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
-  const seconds = String(totalSeconds % 60).padStart(2, '0');
-    callDurationInput.value = totalSeconds > 0 ? `${hours}:${minutes}:${seconds}` : '';
-    if (callNotesInput) callNotesInput.value = String(callToEdit.notes || '');
+  callDurationInput.value = formatDurationForInput(durationMs);
+  if (callNotesInput) callNotesInput.value = String(callToEdit.notes || '');
+  callFormLastEdited = null;
+  callFormRateTouched = false;
 
-  // Seleccionar la rate correcta
-  if (callToEdit.rateName) {
-    callRateSelect.value = callToEdit.rateName;
+  // Show the rate the call was saved with. If that rate was deleted or renamed, or the call
+  // has no rate name, it is listed as its own option so saving never switches it by accident.
+  removeTemporaryCallRateOptions();
+  const savedRateName = String(callToEdit.rateName || '').trim();
+  const savedRateLabel = `$${(Number(callToEdit.rate) || 0).toFixed(2)}/min`;
+  if (savedRateName && Array.from(callRateSelect.options).some((option) => option.value === savedRateName)) {
+    callRateSelect.value = savedRateName;
   } else {
-    // fallback si no guardaste rateName antes
-    callRateSelect.value = rateSelect.value || callRateSelect.value;
+    const option = document.createElement('option');
+    option.dataset.temporary = 'true';
+    if (savedRateName) {
+      option.value = savedRateName;
+      option.textContent = `${savedRateName} (no longer in your rates) - ${savedRateLabel}`;
+    } else {
+      option.value = CALL_ORIGINAL_RATE_VALUE;
+      option.textContent = `Saved rate - ${savedRateLabel}`;
+    }
+    callRateSelect.insertBefore(option, callRateSelect.firstChild);
+    callRateSelect.value = option.value;
   }
+  updateCallRateHint(callToEdit);
 
   // Update modal title.
   document.getElementById('modal-title').innerHTML =
@@ -11125,8 +11186,12 @@ function saveCalls() {
         ModalManager.close(callModal);
         isEditingCall = false;
         editingCallId = null;
+        callFormLastEdited = null;
+        callFormRateTouched = false;
         callForm.reset();
         callDurationInput.value = '';
+        removeTemporaryCallRateOptions();
+        updateCallRateHint(null);
     }
 
     // Live call functions
@@ -13291,6 +13356,10 @@ function openFloatingControlsSettingsModal(triggerEl = null) {
         // mode: Add
         isEditingCall = false;
         editingCallId = null;
+        callFormLastEdited = null;
+        callFormRateTouched = false;
+        removeTemporaryCallRateOptions();
+        updateCallRateHint(null);
         if (callDateInput) callDateInput.value = getTodayDateString();
 
         document.getElementById('modal-title').innerHTML =
@@ -13501,20 +13570,28 @@ function openFloatingControlsSettingsModal(triggerEl = null) {
   };
 })();
 
-        function syncTimesFromMinutes() {
-  const minsMs = minutesToMs(callDurationInput.value);
-  if (!Number.isFinite(minsMs) || !minsMs) return;
-
+        // The start, end and duration fields always agree with each other: change the duration
+        // and the end moves; change the start or end and the duration follows.
+        function syncCallFormFields(source) {
+  callFormLastEdited = source === 'duration' ? 'duration' : 'time';
   const callDate = parseDateInput(callDateInput?.value || '') || parseDateInput(getTodayDateString());
   const start = combineCallDateAndTime(callDate, callStartTimeInput.value);
   const end = combineCallDateAndTime(callDate, callEndTimeInput.value);
 
-  if (start && !end) {
-    const computedEnd = new Date(start.getTime() + minsMs);
-    callEndTimeInput.value = formatLocalTimeForInput(computedEnd.toISOString());
-  } else if (!start && end) {
-    const computedStart = new Date(end.getTime() - minsMs);
-    callStartTimeInput.value = formatLocalTimeForInput(computedStart.toISOString());
+  if (source === 'duration') {
+    const minsMs = minutesToMs(callDurationInput.value);
+    if (!Number.isFinite(minsMs) || !minsMs) return;
+    if (start) {
+      callEndTimeInput.value = formatLocalTimeForInput(new Date(start.getTime() + minsMs).toISOString());
+    } else if (end) {
+      callStartTimeInput.value = formatLocalTimeForInput(new Date(end.getTime() - minsMs).toISOString());
+    }
+    return;
+  }
+
+  if (start && end) {
+    const spanMs = (end <= start ? end.getTime() + (24 * 60 * 60 * 1000) : end.getTime()) - start.getTime();
+    callDurationInput.value = formatDurationForInput(spanMs);
   }
 }
 
@@ -13525,11 +13602,15 @@ function syncCallDateFromDateTime() {
   }
 }
 
-callDurationInput.addEventListener('input', syncTimesFromMinutes);
-callStartTimeInput.addEventListener('input', syncTimesFromMinutes);
-callEndTimeInput.addEventListener('input', syncTimesFromMinutes);
+callDurationInput.addEventListener('input', () => syncCallFormFields('duration'));
+callStartTimeInput.addEventListener('input', () => syncCallFormFields('time'));
+callEndTimeInput.addEventListener('input', () => syncCallFormFields('time'));
 callStartTimeInput.addEventListener('input', syncCallDateFromDateTime);
 callEndTimeInput.addEventListener('input', syncCallDateFromDateTime);
+callRateSelect.addEventListener('change', () => {
+  callFormRateTouched = true;
+  updateCallRateHint(null);
+});
         
         showAddCycleBtn.addEventListener('click', addPaymentCycle);
         if (generatePaymentCyclesBtn) {
@@ -13589,6 +13670,7 @@ callEndTimeInput.addEventListener('input', syncCallDateFromDateTime);
 
         rateSelect.addEventListener('change', () => {
             saveLastSelectedRate();
+            changeLiveCallRate(rateSelect.value);
             scheduleDesktopOverlayRefresh();
         });
         showRateAddBtn.addEventListener('click', () => {

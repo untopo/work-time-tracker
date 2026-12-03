@@ -63,6 +63,57 @@ function combineCallDateAndParsedTime(dateObj, time) {
   );
 }
 
+// Start, end and duration of the call form always agree with each other. When the person last
+// changed the duration, it decides the end (or the start when there is no start); otherwise the
+// start and end decide. Returns { start, end } as Dates, or null when there is not enough to go on.
+// `start` and `end` are Dates or null, `durationMs` is a number (0 when empty), `day` is the date field.
+function resolveCallTimes({ day, start, end, durationMs, lastEdited } = {}) {
+  const duration = Number.isFinite(durationMs) && durationMs > 0 ? durationMs : 0;
+  let finalStart = start || null;
+  let finalEnd = end || null;
+  if (finalStart && finalEnd && finalEnd <= finalStart) {
+    finalEnd = new Date(finalEnd.getTime() + (24 * 60 * 60 * 1000));
+  }
+  if (duration) {
+    if (lastEdited === 'duration' && (start || end)) {
+      if (finalStart) finalEnd = new Date(finalStart.getTime() + duration);
+      else finalStart = new Date(end.getTime() - duration);
+    } else if (finalStart && !finalEnd) {
+      finalEnd = new Date(finalStart.getTime() + duration);
+    } else if (!finalStart && finalEnd) {
+      finalStart = new Date(finalEnd.getTime() - duration);
+    } else if (!finalStart && !finalEnd) {
+      const base = day instanceof Date && Number.isFinite(day.getTime()) ? day : null;
+      finalStart = base ? new Date(base.getFullYear(), base.getMonth(), base.getDate(), 12, 0, 0, 0) : new Date();
+      finalEnd = new Date(finalStart.getTime() + duration);
+    }
+  }
+  if (!finalStart || !finalEnd || finalEnd <= finalStart) return null;
+  return { start: finalStart, end: finalEnd };
+}
+
+// The text for the duration field (HH:MM:SS) from a length in milliseconds. Empty when there is none.
+function formatDurationForInput(durationMs) {
+  const totalSeconds = Math.max(0, Math.round(Number(durationMs) / 1000));
+  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return '';
+  const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+  const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  return `${hours}:${minutes}:${seconds}`;
+}
+
+// Which rate amount a saved call gets when it is edited. A call keeps the amount it was saved with
+// unless the person picked a rate on purpose; a rate that no longer exists never turns into $0.
+// `original` is the saved call (or null for a new call), `selectedRate` the matching rate in the list
+// (or null), `touched` is true once the rate field was changed by the person.
+function resolveEditedCallRate({ original, selectedRateName, selectedRate, touched } = {}) {
+  const originalRate = Number(original?.rate) || 0;
+  const sameName = !!original && String(selectedRateName || '') === String(original.rateName || '');
+  const keepsOriginal = sameName && originalRate > 0;
+  if (keepsOriginal && (!touched || !selectedRate)) return originalRate;
+  return selectedRate ? Number(selectedRate.amount) || 0 : 0;
+}
+
 function minutesToMs(input) {
   const raw = String(input ?? '').trim();
   if (!raw) return 0;

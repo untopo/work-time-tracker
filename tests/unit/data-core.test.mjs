@@ -158,3 +158,74 @@ test('describeBackupAge says "No backup yet", "Today", "Yesterday" or how many d
   assert.equal(core.describeBackupAge(at(12), now), '12 days ago');
   assert.equal(core.describeBackupAge(now + 5 * 3600000, now), 'Today', 'a clock set in the future never shows a negative age');
 });
+
+// --- Editing a call: times and rate (v1.8.8) ---
+const at = (h, m, s = 0) => vm.runInContext(`new Date(2026, 9, 16, ${h}, ${m}, ${s})`, sandbox);
+const day = at(0, 0);
+
+test('resolveCallTimes: the duration moves the end when it was edited last', () => {
+  const r = core.resolveCallTimes({ day, start: at(9, 0), end: at(9, 10), durationMs: 12 * 60000, lastEdited: 'duration' });
+  assert.equal(r.end.getTime(), at(9, 12).getTime());
+  assert.equal(r.start.getTime(), at(9, 0).getTime());
+});
+
+test('resolveCallTimes: start and end win when a time was edited last', () => {
+  const r = core.resolveCallTimes({ day, start: at(9, 0), end: at(9, 15), durationMs: 10 * 60000, lastEdited: 'time' });
+  assert.equal(r.end.getTime(), at(9, 15).getTime());
+});
+
+test('resolveCallTimes: a duration with only an end moves the start', () => {
+  const r = core.resolveCallTimes({ day, start: null, end: at(10, 0), durationMs: 20 * 60000, lastEdited: 'duration' });
+  assert.equal(r.start.getTime(), at(9, 40).getTime());
+});
+
+test('resolveCallTimes: an end earlier than the start means the next day', () => {
+  const r = core.resolveCallTimes({ day, start: at(23, 50), end: at(0, 10), durationMs: 0, lastEdited: 'time' });
+  assert.equal(r.end.getTime() - r.start.getTime(), 20 * 60000);
+});
+
+test('resolveCallTimes: a duration crossing midnight is respected', () => {
+  const r = core.resolveCallTimes({ day, start: at(23, 50), end: at(0, 5), durationMs: 25 * 60000, lastEdited: 'duration' });
+  assert.equal(r.end.getTime() - r.start.getTime(), 25 * 60000);
+});
+
+test('resolveCallTimes: only a duration places the call at noon of the chosen day', () => {
+  const r = core.resolveCallTimes({ day, start: null, end: null, durationMs: 15 * 60000, lastEdited: 'duration' });
+  assert.equal(r.start.getTime(), at(12, 0).getTime());
+  assert.equal(r.end.getTime(), at(12, 15).getTime());
+});
+
+test('resolveCallTimes: nothing usable gives null', () => {
+  assert.equal(core.resolveCallTimes({ day, start: null, end: null, durationMs: 0 }), null);
+  assert.equal(core.resolveCallTimes({ day, start: at(9, 0), end: null, durationMs: 0 }), null);
+});
+
+test('formatDurationForInput writes HH:MM:SS and nothing for empty lengths', () => {
+  assert.equal(core.formatDurationForInput(12 * 60000), '00:12:00');
+  assert.equal(core.formatDurationForInput(3723000), '01:02:03');
+  assert.equal(core.formatDurationForInput(0), '');
+  assert.equal(core.formatDurationForInput(NaN), '');
+});
+
+test('resolveEditedCallRate: an edited call keeps the rate it was saved with', () => {
+  const original = { rateName: 'Propio', rate: 0.12 };
+  const current = { name: 'Propio', amount: 0.15 }; // the rate was raised later
+  assert.equal(core.resolveEditedCallRate({ original, selectedRateName: 'Propio', selectedRate: current, touched: false }), 0.12);
+});
+
+test('resolveEditedCallRate: picking a rate on purpose uses its current amount, even the same one', () => {
+  const original = { rateName: 'Propio', rate: 0.12 };
+  assert.equal(core.resolveEditedCallRate({ original, selectedRateName: 'Voyce', selectedRate: { name: 'Voyce', amount: 0.1 }, touched: true }), 0.1);
+  assert.equal(core.resolveEditedCallRate({ original, selectedRateName: 'Propio', selectedRate: { name: 'Propio', amount: 0.15 }, touched: true }), 0.15);
+});
+
+test('resolveEditedCallRate: a rate that no longer exists never becomes $0', () => {
+  const original = { rateName: 'Old rate', rate: 0.2 };
+  assert.equal(core.resolveEditedCallRate({ original, selectedRateName: 'Old rate', selectedRate: null, touched: false }), 0.2);
+  assert.equal(core.resolveEditedCallRate({ original, selectedRateName: 'Old rate', selectedRate: null, touched: true }), 0.2);
+});
+
+test('resolveEditedCallRate: a new call uses the selected rate', () => {
+  assert.equal(core.resolveEditedCallRate({ original: null, selectedRateName: 'Voyce', selectedRate: { name: 'Voyce', amount: 0.1 }, touched: false }), 0.1);
+  assert.equal(core.resolveEditedCallRate({ original: null, selectedRateName: 'Gone', selectedRate: null, touched: false }), 0);
+});
