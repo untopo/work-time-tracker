@@ -349,3 +349,25 @@ test('switching the rate back and forth during a call ends with the last one', a
     assert.equal(call.rate, 0.12);
   } finally { await context.close(); }
 });
+
+test('the live earnings on screen follow a rate change right away', async () => {
+  const { context, page } = await open([]);
+  try {
+    // A call that has been running for 10 minutes at $0.12/min, restored on load.
+    const now = Date.now();
+    await page.evaluate((state) => localStorage.setItem('activeLiveCallState', JSON.stringify(state)),
+      { start: now - 10 * MIN, rate: 0.12, rateName: 'Propio', lastPing: now });
+    await page.reload();
+    await page.waitForSelector('#select-call-rate', { state: 'attached' });
+    await page.evaluate(() => document.querySelector('[data-app-nav="work"]')?.click());
+    await page.waitForTimeout(1800);
+    const money = async () => Number((await page.textContent('#live-call-earnings')).replace(/[^0-9.]/g, ''));
+    const before = await money();
+    assert.ok(before >= 1.19 && before < 1.3, `about $1.20 at $0.12/min, got ${before}`);
+    await page.selectOption('#select-call-rate', 'Voyce');
+    const after = await money();
+    assert.ok(after >= 0.99 && after < 1.1, `about $1.00 at $0.10/min right after the change, got ${after}`);
+    await page.waitForTimeout(1500);
+    assert.ok((await money()) < 1.1, 'it keeps counting at the new rate');
+  } finally { await context.close(); }
+});
